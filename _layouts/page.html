@@ -12,12 +12,7 @@ layout: default
       {{ title }}
     </h1>
     <div class="content">
-      {% if page.encrypted %}
-        <div id="encrypted-data" class="d-none">{{ page.ciphertext }}</div>
-        {% include encrypted-page.html %}
-      {% else %}
-        {{ content }}
-      {% endif %}
+      {{ content }}
     </div>
   {% else %}
     {{ content }}
