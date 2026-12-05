@@ -22,7 +22,8 @@ permalink: /feed.xml
   <icon>{{ site.baseurl }}/assets/img/favicons/favicon.ico</icon>
   <logo>{{ site.baseurl }}/assets/img/favicons/favicon-96x96.png</logo>
 
-{% for post in site.posts limit: 20 %}
+{% assign source_posts = site.posts | where_exp: 'post', "post.lang != 'en' and post.hidden != true" %}
+{% for post in source_posts limit: 20 %}
   {% assign post_absolute_url = post.url | absolute_url %}
   <entry>
     <title>{{ post.title | xml_escape }}</title>

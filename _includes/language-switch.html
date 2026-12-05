@@ -1,0 +1,14 @@
+{% if include.lang == 'en' %}
+  {% assign locale_url = page.translation_zh | default: '/' %}
+  <a class="btn btn-outline-secondary btn-sm ms-auto text-nowrap" href="{{ locale_url | relative_url | escape }}"
+     lang="zh-CN" hreflang="zh-CN" aria-label="简体中文">中文</a>
+{% else %}
+  {% assign locale_url = page.translation_en | default: '/en/' %}
+  {% if page.url == '/about/' %}{% assign locale_url = '/en/about/' %}{% endif %}
+  {% assign locale_label = 'English' %}
+  {% if page.layout == 'post' and page.translation_en == nil %}
+    {% assign locale_label = 'English home (no translation for this post)' %}
+  {% endif %}
+  <a class="btn btn-outline-secondary btn-sm ms-auto text-nowrap" href="{{ locale_url | relative_url | escape }}"
+     lang="en" hreflang="en" aria-label="{{ locale_label }}">English</a>
+{% endif %}

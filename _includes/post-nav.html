@@ -1,0 +1,52 @@
+<!-- Navigation buttons at the bottom of the post. -->
+
+<nav class="post-navigation d-flex justify-content-between" aria-label="Post Navigation">
+  {% assign previous = site.data.locales[include.lang].post.button.previous %}
+  {% assign next = site.data.locales[include.lang].post.button.next %}
+
+  {% assign adjacent_previous = nil %}
+  {% assign adjacent_next = nil %}
+  {% assign found_current = false %}
+  {% assign post_language = page.lang | default: site.lang %}
+  {% for other in site.posts %}
+    {% assign other_language = other.lang | default: site.lang %}
+    {% if other_language != post_language %}{% continue %}{% endif %}
+    {% if other.hidden and other_language != 'en' %}{% continue %}{% endif %}
+    {% if other.url == page.url %}
+      {% assign found_current = true %}
+    {% elsif found_current %}
+      {% assign adjacent_previous = other %}
+      {% break %}
+    {% else %}
+      {% assign adjacent_next = other %}
+    {% endif %}
+  {% endfor %}
+
+  {% if adjacent_previous.url %}
+    <a
+      href="{{ site.baseurl }}{{ adjacent_previous.url }}"
+      class="btn btn-outline-primary"
+      aria-label="{{ previous }}"
+    >
+      <p>{{ adjacent_previous.title }}</p>
+    </a>
+  {% else %}
+    <div class="btn btn-outline-primary disabled" aria-label="{{ previous }}">
+      <p>-</p>
+    </div>
+  {% endif %}
+
+  {% if adjacent_next.url %}
+    <a
+      href="{{ site.baseurl }}{{adjacent_next.url}}"
+      class="btn btn-outline-primary"
+      aria-label="{{ next }}"
+    >
+      <p>{{ adjacent_next.title }}</p>
+    </a>
+  {% else %}
+    <div class="btn btn-outline-primary disabled" aria-label="{{ next }}">
+      <p>-</p>
+    </div>
+  {% endif %}
+</nav>

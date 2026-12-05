@@ -1,0 +1,24 @@
+---
+permalink: /en/feed.json
+layout: null
+---
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Zheming's Blog — English",
+  "home_page_url": {{ '/en/' | absolute_url | jsonify }},
+  "feed_url": {{ '/en/feed.json' | absolute_url | jsonify }},
+  "language": "en",
+  "items": [
+    {% assign english_posts = site.posts | where: 'lang', 'en' | where_exp: 'post', 'post.translation_zh != nil' %}
+    {% for post in english_posts limit: 20 %}
+      {
+        "id": {{ post.url | absolute_url | jsonify }},
+        "url": {{ post.url | absolute_url | jsonify }},
+        "title": {{ post.title | jsonify }},
+        "date_published": {{ post.date | date_to_xmlschema | jsonify }},
+        "summary": {{ post.description | default: post.excerpt | strip_html | normalize_whitespace | truncate: 400 | jsonify }},
+        "content_text": {{ post.content | strip_html | jsonify }}
+      }{% unless forloop.last %},{% endunless %}
+    {% endfor %}
+  ]
+}

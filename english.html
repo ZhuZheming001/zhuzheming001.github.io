@@ -1,0 +1,26 @@
+---
+layout: page
+title: English blog
+lang: en
+permalink: /en/
+translation_zh: /
+description: English translations of Zheming's writing on university life, technology, and things worth building.
+---
+<p>Hi, I’m Zheming. This is where I write about university life, technology, and the things I’m learning to build.</p>
+<p><a href="{{ '/en/about/' | relative_url }}">About me</a> · <a href="{{ '/en/feed.json' | relative_url }}">English feed</a></p>
+
+<h2>Posts in English</h2>
+{% assign english_posts = site.posts | where: 'lang', 'en' | where_exp: 'post', 'post.translation_zh != nil' %}
+{% if english_posts.size > 0 %}
+  <ul class="list-unstyled">
+    {% for post in english_posts %}
+      <li class="border-bottom py-3">
+        <a class="fw-semibold" href="{{ post.url | relative_url | escape }}">{{ post.title | escape }}</a>
+        <time class="text-muted small ms-2" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%b %d, %Y' }}</time>
+        {% if post.description %}<p class="mb-0">{{ post.description | escape }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>English translations will appear here as they become available. <a href="{{ '/' | relative_url }}" hreflang="zh-CN">Browse the Chinese originals</a> in the meantime.</p>
+{% endif %}

@@ -1,0 +1,20 @@
+{% assign alternate_zh = page.translation_zh %}
+{% assign alternate_en = page.translation_en %}
+{% if page.lang == 'en' and alternate_zh %}
+  {% assign alternate_en = page.url %}
+{% elsif alternate_en %}
+  {% assign alternate_zh = page.url %}
+{% elsif page.url == '/' %}
+  {% assign alternate_zh = '/' %}
+  {% assign alternate_en = '/en/' %}
+{% elsif page.url == '/about/' %}
+  {% assign alternate_zh = '/about/' %}
+  {% assign alternate_en = '/en/about/' %}
+{% endif %}
+{% if alternate_zh and alternate_en %}
+  <link rel="alternate" hreflang="zh-CN" href="{{ alternate_zh | absolute_url | escape }}">
+  <link rel="alternate" hreflang="en" href="{{ alternate_en | absolute_url | escape }}">
+{% endif %}
+{% if page.lang == 'en' %}
+  <link rel="alternate" type="application/feed+json" title="English posts" href="{{ '/en/feed.json' | absolute_url | escape }}">
+{% endif %}
