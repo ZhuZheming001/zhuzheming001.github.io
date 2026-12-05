@@ -7,124 +7,124 @@ machine_translated: true
 render_with_liquid: false
 translation_source_sha256: 19b22f6e8a2243e9c75f31da7d57f99b5729febdbac0984dd1aeec829257d87d
 image: "/assets/img/20260921-02.png"
-translation_output_sha256: df84cf0fe79763e2f6ed1671fe9eb641d6039b80eccaf0091a0a4f9d0c6f5f59
 ---
 
->The question of whether a computer can think is no more interesting than the question of whether a submarine can swim.
->讨论计算机会不会思考，就像讨论潜艇会不会游泳一样，没有多大意义。
->from: Edsger Dijkstra
+> The question of whether a computer can think is no more interesting than the question of whether a submarine can swim.
+> — Edsger Dijkstra
 
-## 正文
+## What I built
 
-近几日，笔者一直在学习AI相关的知识，也萌生了自己训练一个模型的想法，于是自己学着用pytorch实现了几个简单的模型。几个模型都是用来玩 flappy bird 这款经典游戏的。下面是几个模型的大致情况和我的经历及思考。
-### 强化学习
+I’d been learning about AI for a few days when I decided to try training a model myself. I taught myself enough PyTorch to build a few simple models that all play the same classic game: Flappy Bird. Here’s how they performed, what I tried, and what I learned.
 
-|版本|技术类别|训练次数|效果(平均成绩估计）|
-|--|---|---|---|
-|1.0|强化学习|8000|0|
-|1.1|强化学习|8000|2.1|
-|1.2|强化学习|8000|0（模型崩了）|
+### Reinforcement learning
 
-### 模仿学习
+| Version | Method | Training episodes | Estimated average score |
+| --- | --- | --- | --- |
+| 1.0 | Reinforcement learning | 8000 | 0 |
+| 1.1 | Reinforcement learning | 8000 | 2.1 |
+| 1.2 | Reinforcement learning | 8000 | 0 (the model collapsed) |
 
-|版本|技术类别|训练次数|数据来源|效果(平均成绩）|
-|--|---|---|---|---|
-|2.1|模仿学习|50 epochs|规则专家+人工|37.5|
-|2.1.1|模仿学习|50 epochs|2.1 模型自采|47.0|
-|2.1.2|模仿+强化|4000 集|2.1.1 数据预填充+在线DQN|53.5|
+### Imitation learning
 
-## 正文主体
+| Version | Method | Training | Data source | Average score |
+| --- | --- | --- | --- | --- |
+| 2.1 | Imitation learning | 50 epochs | Rule-based expert and human play | 37.5 |
+| 2.1.1 | Imitation learning | 50 epochs | Trajectories collected by the v2.1 model | 47.0 |
+| 2.1.2 | Imitation and reinforcement learning | 4000 episodes | Replay prefilled with v2.1.1 data, followed by online DQN training | 53.5 |
 
+## Setting up
 
-### 环境搭建
+Here’s my setup, in case it saves you from making the same mistakes:
 
-先列一下环境，省得后来人踩同样的坑：
-
-- Mac M 系列芯片（MPS GPU 加速）
-- Python 3.13 + venv 虚拟环境
+- An Apple-silicon Mac with MPS GPU acceleration
+- Python 3.13 in a venv virtual environment
 - PyTorch 2.14
-- flappy-bird-gymnasium（OpenAI Gym 风格的 Flappy Bird 环境）
-- pygame（渲染用）
+- flappy-bird-gymnasium, an OpenAI Gym-style Flappy Bird environment
+- pygame for rendering
 
-**第一个坑**：VSCode 右上角 Run 按钮用的解释器，和你终端里 `source activate` 的虚拟环境，**是两套东西**。我一开始在终端装了 torch，点击 Run 还是报 `No module named 'torch'`，折腾半天才搞明白。
-
----
-
-### DQN 是什么（用我自己的话讲）
-
-DQN 的核心就一句话：**用神经网络预测"在这个局面下，每个动作未来大概能拿多少分"（Q值），然后选分数最高的动作。**
-
-就像打游戏的时候，你心里会盘算："现在跳的话，大概能多飞 5 秒；不跳的话可能直接撞管子。"——神经网络干的就是这个盘算的活。
-
-两个关键概念：
-
-- **经验回放池**：把玩过的每一帧都存起来，训练的时候随机抽一批。这样样本之间不相关，网络学得稳。
-- **目标网络**：不直接用正在训练的网络当"标准答案"，而是隔一段时间同步一次。不然就像自己给自己改作业，越改越偏。
+**The first trap:** the Run button in the top right of VS Code can use a different interpreter from the virtual environment you activated in your terminal. I installed torch in the terminal, hit Run, and still got `No module named 'torch'`. It took me a while to realize I was using two different Python environments.
 
 ---
 
-## 版本迭代记录
+### What is DQN, in my own words?
 
-### v1.0：第一版 DQN，跑了个寂寞
+The idea behind DQN is simple: **use a neural network to predict how much future reward each available action is worth in the current situation, then pick the action with the highest predicted value.** That estimate is the Q-value.
 
-**配置**：
-- 网络：128 → 64 → 2 的 MLP
-- 奖励：存活 +0.1，死亡 -1
-- epsilon：从 1.0 开始衰减
+Think about what goes through your head while playing: “If I flap now, I might stay in the air five seconds longer. If I don’t, I might hit the pipe.” The neural network is doing that kind of guesswork.
 
-**结果**：Reward 卡在 3.9，Score 永远是 0。小鸟根本不知道要穿管子。
+Two key ideas:
 
-**踩的坑**：我把 epsilon 衰减写在了 `train_step()` 里面——**每跑一步（每一帧）就衰减一次**。一局游戏有几百帧，跑两局 epsilon 直接从 1.0 掉到 0.01，模型还没开始探索就不探索了。
-
-> 这个 bug 卡了我很久。当时还纳闷为什么 epsilon 开局就是 0.01，明明设的是 1.0。后来才反应过来：衰减放错位置了，应该在**每一局结束**才衰减一次，而不是每一帧。
+- **Experience replay:** Save what happens at each step, then randomly sample a batch for training. Training no longer depends on a sequence of highly correlated, consecutive frames.
+- **Target network:** Use a separate network to supply the learning targets, and sync it with the training network periodically. Otherwise it’s like grading your own homework and changing the answer key every time.
 
 ---
 
-### v1.1：大奖励尺度，学会了穿管子但不稳
+## How the versions evolved
 
-**改动**：
-- 修复 epsilon 衰减位置（每集衰减一次）
-- 穿管子奖励改成 **+100**，死亡 **-10**
-- 存活每帧 +0.01，前 4000 集跳跃不扣分
+### v1.0: My first DQN went nowhere
 
-**结果**：终于会穿管子了！跑 10 局测试，平均 **2.1 分**，最高 4 分。
+**Setup:**
 
-**但问题很多**：
-- 模型是"碰巧"穿过管子的，不是真的学会了
-- Reward 在 -9.5 上下波动，说明小鸟每次还是活 50 帧左右就死
-- 所有 checkpoint 文件大小一模一样（129373 字节），说明从第 1000 集开始权重就没怎么变过——**模型收敛了，但收敛到了一个很差的局部最优**
+- Network: a 128 → 64 → 2 MLP
+- Reward: +0.1 for surviving a frame, −1 for dying
+- Epsilon: starts at 1.0 and decays
 
-**为什么会这样？**
-前 2000 集纯随机探索，到第 2494 集才碰巧穿过第一次管子。这时候 epsilon 已经开始降了，模型只见过一次"穿管子"的样本，根本没学会怎么复现这个动作，epsilon 就降到 0.05 了。
+**Result:** Reward hovered at 3.9, and the score never budged from 0. The bird had no idea it was supposed to fly through the pipes.
+
+**The mistake:** I put epsilon decay inside `train_step()`, so it ran **every step, or every frame**. With hundreds of frames per game, epsilon dropped from 1.0 to 0.01 in two games. Exploration was over before it had really started.
+
+> I spent a long time stuck on this. Why was epsilon already at 0.01 when I’d set it to 1.0? Eventually I realized it was decaying in the wrong place. I meant to reduce it **once per episode**, not once per frame.
+
+---
+
+### v1.1: Bigger rewards got the bird through a pipe, but not reliably
+
+**Changes:**
+
+- Fixed epsilon decay so it happened once per episode
+- Changed the reward for passing a pipe to **+100** and the death penalty to **−10**
+- Gave +0.01 per surviving frame and applied no flap penalty in the first 4000 episodes
+
+**Result:** The bird finally got through pipes! Over 10 test games it averaged **2.1 points** and reached a high of 4.
+
+**There were still problems:**
+
+- It seemed to get through pipes by luck rather than applying a reliable skill.
+- Reward hovered around −9.5, suggesting the bird still died after about 50 frames most of the time.
+- Every checkpoint file was exactly 129,373 bytes. At the time I took that as a sign that the weights hadn’t changed much since episode 1000, and suspected the model had settled on a poor strategy. File size alone doesn’t establish that the weights stopped changing.
+
+**Why did it happen?** The first 2000 episodes were random exploration. The bird got through its first pipe by chance in episode 2494. By then epsilon was falling. The model had seen only one example of passing a pipe, so it hadn’t learned to reproduce that behavior before epsilon dropped to 0.05.
 
 ![20260921-01](/assets/img/20260921-01.png)
 
 ---
 
-### v1.2：自适应 epsilon，结果模型直接"躺平"
+### v1.2: Adaptive epsilon taught the bird to give up on the game
 
-**改动**：
-- 奖励尺度缩小：死亡 -1，存活 +0.1，穿管子 +1
-- 第一次穿管子额外 +10（发现奖），之后每次 +1
-- epsilon 改成**自适应**：只要最近 100 集平均 Score < 0.5，就保持 1.0 纯随机探索；等学会了才开始降
+**Changes:**
 
-**思路**：v1.1 的问题是"还没学会就停止探索了"。那就反过来——**什么时候学会了，什么时候再停止探索**。听起来很合理对吧？
+- Reduced the reward scale: −1 for dying, +0.1 for surviving a frame, and +1 for passing a pipe
+- Added a +10 bonus for the first successful pass
+- Made epsilon **adaptive**: If the average score over the last 100 episodes was below 0.5, the agent kept exploring randomly with epsilon at 1.0. Only after it started succeeding would epsilon fall.
 
-**结果**：前 2300 集一直 Score=0，epsilon 因为平均 Score 不够，就一直保持 1.0，纯随机瞎跑。好不容易在 2300 集左右穿过第一次管子，模型开始学了——但学歪了。
+**The idea:** v1.1 stopped exploring before it had learned anything useful. Why not do the reverse and reduce exploration **only after** the bird learns to get through pipes? It sounded reasonable.
 
-**最终崩了**：模型学会的策略是**一直跳**。小鸟一开局就疯狂扇翅膀，直直飞到屏幕顶部，然后卡死在天花板附近。Score 还是 0，因为根本到不了管子那里。
+**Result:** The score stayed at 0 for about 2300 episodes. The average never met the threshold, which kept epsilon at 1.0. Around episode 2300 the bird finally passed a pipe, and the model started learning, just not the behavior I wanted.
 
-**为什么会这样？**
-这是个新的局部最优陷阱：
-- 一直跳 → 至少能活几十帧 → 每帧 +0.1，总比随机乱飞死得快强
-- 模型一算：跳！无脑跳！反正活着就有钱拿
-- 至于穿管子？太远了，先活着再说
+**How it failed:** The model learned to **flap constantly**. The bird flew straight to the top almost immediately and got stuck near the ceiling. The score stayed at 0 because it never made it through a pipe.
 
-> 奖励函数只给了"活着"和"穿管子"两个信号，但没有告诉模型"不能无脑一直跳"。模型就挑了个最省力的活法：一直往上飞。
+**Why?** It found another poor strategy:
 
-这和 v1.1 的"破罐子破摔"是同一个问题的两面：**奖励梯度不够密，模型总能找到一条偷懒的路。**
+- Flap continuously and you may survive a few dozen frames, earning +0.1 per frame. That’s better than dying quickly during random play.
+- The model has a simple answer: keep flapping as long as there’s a reward for staying alive.
+- The next pipe is too far away for the model to learn from it. Surviving now is easier.
 
-视频效果：
+> The reward function signaled that survival and passing pipes were good, but didn’t give the model a reason to stop flapping mindlessly. It picked the easiest way to survive: keep flying up.
+
+This was the flip side of v1.1: **when useful guidance is too sparse, the agent can find a shortcut that earns reward without getting better at the game.**
+
+Video:
+
 <div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden;">
   <iframe src="//player.bilibili.com/player.html?bvid=BV1DVh66yESE&page=1"
           style="position:absolute; top:0; left:0; width:100%; height:100%;"
@@ -132,135 +132,125 @@ DQN 的核心就一句话：**用神经网络预测"在这个局面下，每个�
   </iframe>
 </div>
 
+---
 
+## The ideas that stuck with me
 
+### 1. What epsilon actually is
+
+Epsilon is the chance of trying a random move. At 1.0 the agent plays entirely at random; at 0.01 it almost always follows what it has learned.
+
+I wanted more trial and error early on and more reliance on the learned policy later. Decay too quickly and the agent “graduates” before it has learned anything. Decay too slowly and the policy never settles down. For this project, getting that timing right mattered more than the network architecture.
+
+### 2. The reward function is a compass
+
+This was my biggest takeaway: **for these experiments, reward design mattered much more than the architecture.**
+
+- The first version didn’t reward passing pipes, so it could learn “don’t die,” but not that pipes were the point.
+- In the second version, +100 was much larger than the other signals. I struggled to get stable learning.
+- In the third version I tried smaller, more frequent rewards. They were an improvement in scale, but the model still found a loophole.
+
+> With no clear reward signal, the model can work hard and still go the wrong way. It’s like climbing a hill blindfolded without knowing where the summit is.
+
+### 3. The agent can learn to stop trying
+
+I initially set the death penalty to −100 and watched the model give up. One pipe wasn’t enough to make up for dying, so the setup left the agent with little reason to learn how to pass it. I forget what the equivalent effect is called in psychology, but it reminded me of how it feels to stop trying after bombing an exam.
+
+### 4. Exploration versus exploitation
+
+This is a central tension in reinforcement learning:
+
+- **Exploration:** Try a new action. It could uncover a better strategy or send you into a wall.
+- **Exploitation:** Stick to the best strategy you know. It’s more reliable, but you might miss something better.
+
+Tuning epsilon by hand felt clumsy. Adapting it to the model’s current performance seemed more promising, although I still needed to make sure the rule couldn’t lock exploration in place.
 
 ---
 
-## 几个印象很深的概念
+## Imitation learning
 
-### 1. epsilon 到底是什么
+What is imitation learning? In this case, it was basically copying someone’s homework.
 
-epsilon 就是"随机瞎试的概率"。1.0 就是完全瞎玩，0.01 就是基本靠脑子。
+With reinforcement learning, the AI starts from scratch. It bumps into a pipe thousands of times before figuring out that pipes are bad news. The game is stingy with feedback: most of what it tells you is “you died.” How not to die is up to you.
 
-前期要高（多试错），后期要低（多利用）。但降太快就会"还没学会就毕业了"，降太慢就一直不收敛。这个节奏的把控，比网络结构还重要。
+Imitation learning does something more direct: **record how someone who knows the game plays, then have the AI learn to copy those actions.** It’s how you might learn a new game yourself: watch someone skilled play, copy what they do, and gradually develop your own feel for it.
 
-### 2. 奖励函数是指南针
+### Behavior cloning in three steps
 
-这是这次最大的体会。**奖励设计比网络结构重要 10 倍。**
+Behavior cloning is a straightforward form of imitation learning:
 
-- 第一版没有穿管子奖励，模型就不知道"穿管子"是好事，只能学到"别死"
-- 第二版 +100 太猛，Q 值一会儿 +100 一会儿 -10，神经网络根本学不稳
-- 第三版改成小而持续的奖励，才算是正常人能学的难度
+1. **Record trajectories.** Let the expert play and record the state and the expert’s action at each frame.
+2. **Train a classifier.** Teach the network to predict which action the expert would take given a state.
+3. **Run inference.** Let the model play on its own, predicting an action at each frame.
 
-> 奖励信号不清晰，模型再努力也找不到方向——就像蒙着眼爬山，连哪边是山顶都不知道。
+Put simply, I turned “how do you play this game?” into “what label does this state get?” That felt familiar from competitive programming: first learn the standard solutions, then figure out when you need to go beyond them.
 
-### 3. "破罐子破摔"是真的
+### v2.1: Pure imitation reaches 37.5
 
-死亡惩罚一开始设了 -100，模型直接摆烂：反正穿管子也赚不回来一次死亡的分，干脆不学了。心理学里叫什么效应我忘了，但和人考试考砸了之后破罐破摔一模一样。
+I wrote a rule-based expert that steered toward the middle of each gap. It played 100 games, and I added some recordings of my own play. That gave me 58,682 frames. I trained a 12 → 128 → 64 → 2 network for 50 epochs, reaching 99.26% classification accuracy.
 
-### 4. 探索 vs 利用
+The average test score was 37.5. I usually only get around ten when I play by hand, which says something about my gaming skills. **The AI did better after one night than I did after a day of practice.** A little humbling, but I was heading in the right direction.
 
-这是强化学习最核心的矛盾：
-- **探索**：随机试新动作，可能发现更好的策略，但也可能撞墙
-- **利用**：按已知的最优策略来，稳定但可能错过更好的
+### v2.1.1: Let the model teach its successor, and reach 47
 
-怎么平衡？纯手动调 epsilon 曲线是最笨的办法，自适应 epsilon（根据当前表现动态调整）才是正道。
+Data was the bottleneck. The rule-based expert was steady, but its actions were mechanical and didn’t offer much variety. My idea was to **let v2.1 play and record its own data, then train v2.1.1 on those recordings.** A trained model became the next model’s teacher.
 
----
+I hit a big snag: at first I added a little random exploration during recording, with a 5% chance of a random move. The average fell to 0.9 points. Flappy Bird depends on precise timing; a single extra flap can kill the bird. For the demonstrations I wanted, the learned policy needed to act deterministically. After switching to pure argmax, I recorded 300 games and 177,889 frames. Training accuracy reached 99.50% and the average test score hit 47, up about 25%.
 
-## 模仿学习
+### v2.1.2: Imitation plus reinforcement, a lot of crashes, and finally 53.5
 
-模仿学习是啥？就是抄作业。
+Imitation had worked well enough to tempt me into adding RL for another boost. I still wanted to make DQN work. Instead, I got a long run of failures:
 
-强化学习是自己摸索：AI 啥都不知道，只能在游戏里瞎试，撞死一万次才知道"哦，原来管子不能碰"。问题是游戏给的反馈太抠门了，大部分时间只告诉你"你死了"，至于怎么不死，全靠自己悟。
+- Start DQN from the imitation model’s weights? **Crashed.** The evaluation score fell to zero.
+- Prefill replay with expert data and add an imitation loss? **Crashed.**
+- Freeze the feature layers and train only the output layer? **Crashed.**
+- Switch to PPO? **Still crashed** once I let the policy update freely.
 
-模仿学习就简单粗暴：**找个会玩的当老师，把老师怎么玩的录下来，AI 照着学**。就像你学一个新游戏，不是从认识手柄开始，而是先看大佬操作，然后模仿，再慢慢形成自己的手感。
+I tried seven or eight combinations and none worked. Reading more made a mismatch clear: **the imitation head predicted classification logits, whereas DQN needed estimates of future reward.** Those outputs mean different things. Reusing one output layer as if it already spoke both languages was asking for trouble.
 
-### 行为克隆，三步走
+> DQN learns “roughly how much future reward is this action worth?” Imitation learns “which button did the expert press in this state?” They’re different questions, even if both models end in a layer with two outputs.
 
-行为克隆（Behavior Cloning）是模仿学习里最朴素的一种，就三步：
+What finally helped was a demonstration-based approach inspired by DQfD. I trained the Q-network from scratch but prefilled its replay buffer with about 178,000 expert frames. I also fixed the exploration-rate logic that had stalled v1.2. Later in training, I saw signs of bootstrapping error accumulating, and the policy broke down in longer games. Early stopping, by selecting a mid-training checkpoint, got me to **53.5**.
 
-1. **录轨迹**：让专家玩，每一帧记录"当前状态 → 专家做了什么操作"
-2. **训练分类器**：让神经网络学会"看到这个状态 → 输出那个动作"。本质就是个分类问题
-3. **推理**：模型自己玩，每帧预测动作，一路操作下去
+### Why did imitation work so much better?
 
-说白了，就是把"怎么打游戏"的问题，转化成"给状态打标签"的问题。**这是我竞赛老本行啊**，跟 OI 里背板子似的，先把标准解法学会，再谈别的。
+**Copying a good example is faster than figuring everything out from scratch.**
 
-### v2.1：纯模仿，37.5 分
+Flappy Bird’s reinforcement feedback is sparse: +1 for passing a pipe and −1 for dying, with many moves between those events. Imitation provides a target every step: did the expert flap or not? It’s the difference between seeing the answer to every exercise and getting only a final exam grade.
 
-我搞了个规则专家（其实就是个"往管道缺口中心飞"的伺服器）玩了一百局，又手动录了点，凑了 58,682 帧轨迹。网络结构 12→128→64→2，训练 50 轮，分类准确率 99.26%。
+At the same time, pure imitation gives you no explicit signal for doing better than the teacher. My model was learning from the rule-based expert and my own play. I wanted RL to help it go further. Getting those methods to work together cost me an evening, and the demonstration-prefilled replay buffer was what finally got me somewhere.
 
-测试平均 37.5 分。什么概念？我手动玩也就十来分（游戏水平确实烂）。**AI 学一晚上比我练一天强**，有点被打击到，但方向对了。
+### Mistakes worth remembering
 
-### v2.1.1：让模型自己教自己，47 分
+1. **The action labels were heavily imbalanced.** Across 300 games and about 178,000 frames, the expert flapped in only 5.4% of frames. A model that never flapped would be 94.6% accurate and still useless at the game. A high classification score isn’t enough; **check the actual game score**.
+2. **Demonstration quality mattered.** In my run, 5% random exploration was enough to drop the average from over 40 to 0.9.
+3. **A short evaluation can be misleading.** The mid-training model did well on the short evaluation. Longer games exposed a failure that would otherwise have gone unnoticed.
+4. **Imitation and RL ask for different predictions.** I couldn’t simply swap classification logits for Q-values and expect the existing weights to keep working.
 
-瓶颈在数据。规则专家虽然稳，但动作太机械，多样性不够。我寻思：**让 v2.1 模型自己玩、自己录数据，再用这数据训练 v2.1.1**——相当于"学成的师兄来教新师弟"。
+### What I took away
 
-这里踩了个大坑：一开始我给采集加了一点随机探索（5% 概率乱动），结果平均每局只有 0.9 分！因为 Flappy Bird 的伺服是精确节奏，任何一次乱跳都会直接撞死。**专家数据必须纯 deterministic，一点噪声都不能有**。改成纯 argmax 后录了 300 局、177,889 帧，训练 acc 99.50%，测试平均 47 分，直接涨了 25%。
+Coming from competitive programming, I found the process familiar: **learn the standard tactics, then try to invent better ones.** Imitation helps you learn the standard tactics quickly, but what it teaches you is limited by the examples. Reinforcement learning looks for new tactics. It can go further, but it takes more work. Learning the tactics and then trying to improve on them is where things get interesting.
 
-### v2.1.2：模仿+强化，一路崩到怀疑人生，最后 53.5 分
-
-模仿学得这么好，自然想接上强化学习"再上一层楼"（上面 DQN 的仇还没报）。结果噩梦开始了：
-
-- 直接把模仿模型权重当 DQN 起点？**崩**，eval 直接归零
-- 加专家数据预填充、加模仿辅助损失？**崩**
-- 冻结特征层只练输出层？**崩**
-- 换 PPO？**还是崩**，一放开策略就崩
-
-前前后后试了七八种组合，全崩。查了一圈资料才明白：**模仿模型的输出是分类 logits（小数），DQN 要的是 Q 值（大数），同一个输出层不可能同时满足两种语义**——就像一个人不可能同时当好判卷老师和考生，分工压根不一样。
-
-> 这个坑其实前文就有伏笔：DQN 学的是"这个动作未来大概值多少分"（Q 值），模仿学的是"这个状态下该按哪个键"（分类）。两套世界观，硬塞进同一个输出层，谁都不服谁。
-
-最后换成学术圈标准的 DQfD 数据级方案：Q 网络从零学，但把专家的 17.8 万帧轨迹全部预填充进经验池，再配合修复了探索率死锁的 DQN（前文 v1.2 那个"自适应 epsilon 卡死"的坑，这轮又踩了一遍才彻底修对）。训练后期又踩到 DQN 自举误差累积、长局崩坏的坑，最后靠 early stopping（挑训练中期的 checkpoint）拿到了 **53.5 分**。
-
-### 为什么模仿学习这么猛？
-
-一句话：**抄作业永远比自己摸索快**。
-
-强化学习的奖励太稀疏了：Flappy Bird 只有"穿管 +1"和"死亡 -1"，中间几千帧动作全凭自己猜。而模仿学习每一步都有标准答案（专家在这一帧就是跳了/没跳），**信号密度完全不同**——一个是每帧有答案的作业题，一个是只告诉你期末成绩的开卷考。
-
-但也要承认：纯模仿的上限就是老师的水平，我这模型顶多学到"规则专家 + 我自己"的程度。想超过老师，就得靠强化学习。可模仿+强化这条路，我是真真切切撞了一晚上墙，最后靠数据级 DQfD 才勉强走通。
-
-### 踩坑清单
-
-1. **动作分布极度不平衡**：300 局 17.8 万帧，跳跃率只有 5.4%——95% 的帧都是"不跳"。模型要是学会"永远不跳"，准确率也有 94.6%，但它完全不会玩。所以分类准确率 99.5% 这种数字别太当真，**要看实际游戏分数**
-2. **数据里不能有噪声**：5% 随机探索就让平均分从 40+ 掉到 0.9，教训极其深刻
-3. **eval 会骗人**：训练中期的短 eval 全程满分，一测长局就现原形，后期 DQN 崩坏全靠长局测试才抓出来
-4. **模仿和强化的"世界观"不同**：logits 和 Q 值尺度不匹配，直接搬权重必崩
-
-### 思考
-
-作为 OI 出身的人，最大的感受是：**AI 学习和打竞赛很像，先学套路再创新**。模仿学习就是"背套路"，强化学习是"自己发明套路"。背套路永远是最快的入门方式，但天花板有限；自己发明套路难，但上限高。而"背了套路再创新"（模仿+强化）——理论很美好，实践全是坑，但这也正是最有意思的地方。
-
-这条路还很长，但方向已经清楚了。
+There’s a lot left to learn, but I have a clearer idea of where to go next.
 
 ---
 
-## 总结
+## Summary
 
-这趟从"强化学习撞墙"到"模仿学习开挂"的完整旅程，收获比想象中大得多。最终成绩单：RL 折腾三个版本最好才 2.1 分，模仿学习一步到位 37.5 分，自采数据二次训练 47 分，最后模仿+强化做到 **53.5 分**。回头看，最值钱的不是分数，而是这几个认知：
+I started with three reinforcement-learning attempts that topped out at 2.1 points. Imitation jumped to 37.5. Training again on the model’s own demonstrations got me to 47, and imitation plus reinforcement learning reached **53.5**. The scores were fun, but the takeaways were more useful:
 
-1. **强化学习难的不是写代码，是设计奖励和调探索节奏**。奖励梯度不够密，模型总能找到偷懒的路（无脑跳、躺平等死）；epsilon 降太早"没学会就毕业"，降太晚一直不收敛——这两个坑占了 RL 踩坑的大头。
+1. **In RL, designing rewards and managing exploration were harder than writing code.** Sparse guidance encouraged shortcuts like flapping constantly. Decay epsilon too early and the agent barely explores; leave it high too long and it never settles into a policy.
+2. **Imitation learning was mostly data work.** A three-layer MLP was enough for all this; the big difference was the data. The rule-based expert and human demonstrations got 37.5 points, and better trajectories collected from the model got 47. Adding just 5% random actions wrecked those demonstrations.
+3. **In my runs, combining imitation and RL worked best at the data level.** I stopped reusing the imitation head, trained the Q-network from scratch, and prefilled its replay buffer with expert data before online DQN training. Early stopping helped avoid the degradation I saw later.
+4. **Evaluate over the horizon you care about.** The 600-frame evaluation masked a breakdown I could see in the 3000-frame test. Model selection should use a test that reflects the real goal.
+5. **Learn the standard tactics first, then innovate.** That applies to both competitive programming and training an AI model. Starting with demonstrations was fast, and experimenting beyond them was hard but worth it.
 
-2. **模仿学习本质上是数据工程**。网络就三层 MLP，真正拉开差距的是数据：规则专家+人工只有 37.5 分，换成模型自采的 17.8 万帧优质轨迹直接 47 分。而且专家数据一点噪声都不能有，5% 的随机探索就能把平均分从 40+ 打到 0.9。
+Getting to 53.5 is only a start. Next I’d like to train a CNN that plays from the screen directly, or try Double DQN to address the late-training breakdown. I’ll update the post if I make progress. 🐦
 
-3. **"先模仿后强化"的正确姿势是 DQfD 数据级**。直接拿模仿模型权重初始化 Q 网络必崩（分类 logits 和 Q 值是两套世界观），试了七八种组合全崩后才学乖：Q 网络从零学、专家数据预填充经验池，再配合在线 DQN。另外 DQN 后期自举误差累积会崩，early stopping 是保命技。
-
-4. **评价口径要统一，短 eval 会骗人**。训练中 600 帧 eval 全程满分，3000 帧长局测试才发现后期崩坏——模型选型一定要用和最终目标一致的测试。
-
-5. **先学套路再创新，是打竞赛也是学 AI 的正路**。模仿 = 背套路，强化 = 自己发明套路。背套路上手最快，但上限是老师；自己摸索上限高，但代价是撞墙。最好的路径是"背了套路再创新"——难，但值得。
-
-三个版本做到 53.5 分只是开始。下一步打算试试让模型直接看画面（CNN 端到端），或者用 Double DQN 治一治后期崩坏。等有新进展再来更新这篇 🐦
-
-> 写于 2026.09.21，MacBook Pro 前，从 RL 的 2.1 分一路折腾到 53.5 分的深夜。
-
->这篇文章是笔者先写+AI润色的模式，这是我写过最长的文章了，还是学术类的，大概写了3小时左右。
-
->笔者水平较低，文章仅描述实际情况，欢迎邮件交流。
-
->朱柘名
-
->2026.9.21
-
->于华南理工大学
+> Written late at night on September 21, 2026, in front of my MacBook Pro, after taking the bird from 2.1 all the way to 53.5.
+>
+> I drafted this article and used AI to polish it. It took about three hours and is the longest technical article I’ve written.
+>
+> I’m still learning. This is a record of what happened in my experiments, and discussion by email is welcome.
+>
+> Zheming Zhu · September 21, 2026 · South China University of Technology
