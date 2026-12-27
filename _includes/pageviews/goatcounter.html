@@ -1,6 +1,6 @@
 {% comment %}
-  Chirpy uses the GoatCounter slot for #pageviews. Use the Busuanzi JSON API
-  directly so the counter never receives query strings or Giscus login tokens.
+  Chirpy uses the GoatCounter slot for #pageviews. Send only the canonical URL,
+  never query strings or Giscus login tokens, to the Busuanzi JSON API.
 {% endcomment %}
 {% assign article_path = page.url | url_decode %}
 <script>
@@ -15,26 +15,36 @@
     }
 
     const previous = {{ site.data.legacy_pageviews[article_path] | default: 0 | plus: 0 }};
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    try {
-      const response = await fetch('https://busuanzi.9420.ltd/api', {
-        method: 'POST',
-        headers: { 'X-Bsz-Referer': article.href },
-        credentials: 'omit',
-        referrerPolicy: 'strict-origin',
-        signal: controller.signal
-      });
-      if (!response.ok) throw new Error('Pageview request failed');
-      const { success, data } = await response.json();
-      if (!success || !Number.isSafeInteger(data?.page_pv) || data.page_pv < 0) {
-        throw new Error('Invalid pageview count');
+    async function pageCount(url, method) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const response = await fetch(url, {
+          method,
+          headers: { 'X-Bsz-Referer': article.href },
+          credentials: 'omit',
+          referrerPolicy: 'strict-origin',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        if (!response.ok) return null;
+        const { success, data } = await response.json();
+        return success && Number.isSafeInteger(data?.page_pv) && data.page_pv >= 0
+          ? data.page_pv : null;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timer);
       }
-      views.textContent = (previous + data.page_pv).toLocaleString(document.documentElement.lang);
-    } catch {
-      views.parentElement.hidden = true;
-    } finally {
-      clearTimeout(timer);
     }
+
+    /* Both hosts use the same counters. Never retry an increment after a timeout. */
+    const count = await pageCount('https://bsz.iirose.cn/api', 'POST')
+      ?? await pageCount('https://busuanzi.9420.ltd/api', 'GET');
+    if (count === null) {
+      views.parentElement.hidden = true;
+      return;
+    }
+    views.textContent = (previous + count).toLocaleString(document.documentElement.lang);
   }, { once: true });
 </script>
