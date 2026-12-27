@@ -130,13 +130,13 @@ comments:
   # Giscus options › https://giscus.app
   giscus:
     repo: ZhuZheming001/zhuzheming001.github.io
-    repo_id: 940936951
+    repo_id: 'R_kgDOOBWO9w'
     category: General
     category_id: DIC_kwDOOBWO984DFvZH
     mapping: pathname # optional, default to 'pathname'
     strict: 0 # optional, default to '0'
     input_position: bottom # optional, default to 'bottom'
-    lang: zh-CN # optional, default to the value of `site.lang`
+    lang: # Follow the language of the current post.
     reactions_enabled: 1 # optional, default to the value of `1`
 
 # Self-hosted static assets, optional › https://github.com/cotes2020/chirpy-static-assets
