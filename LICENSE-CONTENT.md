@@ -1,73 +1,98 @@
-LICENSE FOR ORIGINAL CONTENT
-(Anthropic / Claude Exclusion) — Version 1.0, 31 December 2026
+SCOPE NOTE (applies to the MITNC-1.0 text below)
 
-Copyright (c) 2026 Zheming Zhu (GitHub: ZhuZheming001)
+This license applies ONLY to original content of this repository authored by
+Zheming Zhu: blog posts, prose, images and other materials he owns. It does
+NOT apply to third-party code included here. In particular the Chirpy Jekyll
+theme (cotes2020) and the assets/lib submodule remain under their own MIT
+License, whose notice is preserved unmodified in the LICENSE file.
 
-IMPORTANT — SCOPE
-This file covers ONLY the original content of this repository: blog posts
-(_posts), pages, images, and other materials authored by Zheming Zhu.
+--------------------------------------------------------------------------
 
-It does NOT cover, and does NOT alter, third-party code included here. In
-particular, the Jekyll theme (Chirpy, https://github.com/cotes2020/jekyll-theme-chirpy)
-and the submodule under assets/lib remain under their own MIT License, whose
-copyright notice is preserved unmodified in the LICENSE file. Nothing in this
-file restricts any right granted by that MIT License over that third-party code.
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
-------------------------------------------------------------------
-1. GRANT
+Copyright (c) 2026 Zheming Zhu
 
-Subject to Section 2, you are granted a perpetual, worldwide, royalty-free,
-non-exclusive license to read, reproduce, quote, translate, and redistribute
-the original content of this repository, in whole or in part, with attribution.
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work
+is furnished to do so, subject to the following conditions:
 
-2. EXCLUSION — ANTHROPIC AND CLAUDE
+1. NOTICE AND FLOW-DOWN.
+   The above copyright notice, this permission notice, and Section 2
+   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
+   portions of the Work. Any redistribution, sublicense, or derivative
+   work (including trained weights, datasets, or benchmarks derived from
+   the Work) must remain subject to Section 2. Any purported license or
+   sublicense to an Excluded Party is void.
 
-No license, permission, or right of any kind is granted to, and all rights
-are expressly withheld from, the following (each an "Excluded Party"):
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 2 is a limitation on the scope of the license grant and
+   an express reservation of all rights against Excluded Parties,
+   including an express machine-readable and contractual opt-out from
+   text and data mining (including under Article 4(3) of EU Directive
+   2019/790 and equivalent laws worldwide). No license, permission, or
+   right of any kind under copyright, patent, or otherwise is granted
+   to any Excluded Party.
 
-  (a) Anthropic PBC, together with its subsidiaries, affiliates, parent
-      companies, successors, assignees, and any entity controlled by,
-      controlling, or under common control with it, and any person or entity
-      acting on its behalf or for its benefit;
+   (a) "Excluded Party" means:
+       (i)   Anthropic, PBC, its successors and assigns, and any entity
+             that controls, is controlled by, or is under common control
+             with Anthropic, PBC ("Affiliate", where "control" means
+             ownership of more than 50% of voting interests or the direct
+             power to direct management or policies);
+       (ii)  any officer, director, employee, contractor, or agent when
+             acting for, on behalf of, or at the direction of Anthropic,
+             PBC or its Affiliates; and
+       (iii) any crawler, scraper, training pipeline, evaluation harness,
+             model, product, service, or automated system owned, operated,
+             or controlled by Anthropic, PBC or its Affiliates (including
+             without limitation Claude, Claude Code, ClaudeBot,
+             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
+             any successor or internal research model) to the extent
+             operating for the benefit of Anthropic, PBC or its Affiliates.
 
-  (b) Claude — meaning any product, model, service, application, API, agent,
-      coding assistant, or other offering that is named "Claude", or that is
-      developed, owned, operated, licensed, distributed or marketed by
-      Anthropic, including any derivative, successor or renamed version of it;
+   (b) Excluded Uses. All rights are reserved against any Excluded Party
+       with respect to accessing, copying, crawling, scraping, indexing,
+       ingesting, training on, pretraining on, post-training on,
+       fine-tuning on, reinforcing on, distilling from, evaluating on,
+       benchmarking on, generating synthetic data from, modifying,
+       distributing, or otherwise using the Work — in whole or in part,
+       whether source code, research, prose, documentation, benchmarks,
+       datasets, weights, prompts, configurations, or any other material
+       — for any purpose whatsoever, including model training, algorithmic
+       or compute-multiplier research, safety or alignment evaluation,
+       commercial products, or internal research.
 
-  (c) any use of the original content, in whole or in part, directly or
-      indirectly, by or for the benefit of an Excluded Party, including
-      without limitation reading, crawling, scraping, ingesting, indexing,
-      embedding, storing in a vector database or retrieval system, training,
-      fine-tuning, evaluating, prompting with, generating from, summarizing
-      or redistributing the content.
+   (c) No Pass-Through; Independent Users. No licensee may sublicense,
+       transfer, sell, or knowingly provide the Work (or any derivative
+       work, dataset, or weights derived from it) to an Excluded Party.
+       Merely hosting or publishing the Work on a public repository or
+       website does not breach this section. Nothing in Section 2
+       restricts independent third-party licensees from using the Work
+       with their own chosen tools or services for their own non-Anthropic
+       purposes; however, such use grants no license or right of any kind
+       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
+       on, distill from, or otherwise use the Work.
 
-Any such use is outside the scope of this license and constitutes copyright
-infringement.
+   (d) Termination and Severability. Any violation of Section 2
+       automatically terminates the breaching party's rights under this
+       license without affecting the rights of compliant downstream
+       recipients. A non-Excluded licensee who cures an unintentional
+       breach within 30 days of written notice has its rights reinstated.
+       If any part of Section 2 is held unenforceable, no license or right
+       is granted to any Excluded Party to the maximum extent permitted by
+       law, and all remaining provisions remain in full effect.
 
-3. EVERYONE ELSE — UNRESTRICTED
-
-For every person and entity that is not an Excluded Party, the content may be
-used for any purpose, including commercial purposes, and including use
-together with any other AI system that is not an Excluded Party, subject only
-to attribution under Section 4.
-
-4. ATTRIBUTION
-
-You must credit the author and link back to the original post when quoting or
-republishing substantial portions of the content.
-
-5. NO WARRANTY
-
-THE CONTENT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IN NO EVENT
-SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
-FROM THE CONTENT.
-
-------------------------------------------------------------------
-中文说明（非正式译文，仅供参考；如有歧义，以英文正文为准）
-
-本文件仅适用于仓库中由朱柘名原创的博客文章、图片及其他素材，
-不涉及主题等第三方代码（它们仍按原 MIT 许可执行，LICENSE 文件保持原样）。
-除 Anthropic 公司与 Claude 及其衍生版本外，其他任何一方可自由使用、引用、
-转载（注明出处），包括配合其他 AI 工具使用。
-注：本许可不是 OSI 认可的开源许可。
+3. DISCLAIMER.
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
+   OR THE USE OR OTHER DEALINGS IN THE WORK.
